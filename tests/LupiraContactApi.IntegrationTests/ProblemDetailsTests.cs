@@ -37,8 +37,9 @@ public class ProblemDetailsTests(ContactApiTestFactory factory) : IntegrationTes
     [Fact]
     public async Task Mcp_challenge_is_not_rewritten()
     {
-        var resp = await Factory.AnonymousClient().GetAsync("/mcp");
+        var resp = await Factory.AnonymousClient().PostAsync("/mcp", null);
 
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
         Assert.NotEqual("application/problem+json", resp.Content.Headers.ContentType?.MediaType);
     }
 }
