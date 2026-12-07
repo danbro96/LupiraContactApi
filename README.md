@@ -17,7 +17,7 @@ LAN-only [`/dav-backend` seam](docs/dav-backend-contract.md).
 
 ## Architecture
 
-.NET 10 minimal APIs. Marten 9.x event store + documents on Postgres, schema `contact`:
+.NET 11 minimal APIs. Marten 9.x event store + documents on Postgres, schema `contact`:
 event-sourced `Contact`/`ContactGroup` (inline snapshots), plain `AddressBook`/`AddressBookOwner`/
 `Principal` docs. Hand-rolled vCard 3.0 serializer (`RELATED` round-trip incl. `X-LUPIRA-LABEL`).
 Auth: Authentik OIDC (aud `lupira-contact`); `X-Dev-User` header in Development.
