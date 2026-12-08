@@ -1,5 +1,5 @@
 # Reference Compose stack for LupiraContactApi.
-# One .NET 10 service over one Postgres, no filesystem state:
+# One .NET 11 service over one Postgres, no filesystem state:
 #   lupira-contact-api — REST at root; LAN-only /mcp (agent tools), /internal (service resolve),
 #                        and /dav-backend (the seam the LupiraDavApi gateway consumes).
 #
