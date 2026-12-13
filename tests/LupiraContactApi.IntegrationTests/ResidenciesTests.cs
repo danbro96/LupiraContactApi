@@ -5,11 +5,12 @@ using Lupira.Testing.Postgres;
 using LupiraContactApi.Core.Domain.Shared;
 using LupiraContactApi.Core.Dtos.Contacts;
 using LupiraContactApi.Core.Dtos.Residencies;
+using ModelContextProtocol.Protocol;
 using Xunit;
 
 namespace LupiraContactApi.IntegrationTests;
 
-/// <summary>Residencies over REST: add/revise/move-out/remove, the date and overlap rules, idempotent replay, write
+/// <summary>Residencies over REST and MCP: add/revise/move-out/remove, the date and overlap rules, idempotent replay, write
 /// authorization, and the contact's version tag staying untouched.</summary>
 public sealed class ResidenciesTests(ContactApiTestFactory factory) : IntegrationTest(factory)
 {
@@ -71,6 +72,50 @@ public sealed class ResidenciesTests(ContactApiTestFactory factory) : Integratio
         Assert.Equal(HttpStatusCode.NoContent, (await api.DeleteAsync($"/residencies/{r.Id}")).StatusCode);
         Assert.Empty(await ListAsync(api, c.Id));
         Assert.Equal(HttpStatusCode.NotFound, (await api.DeleteAsync($"/residencies/{r.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Mcp_revise_corrects_type_and_label_and_keeps_the_place()
+    {
+        var api = Factory.ApiClient(Email);
+        var c = await CreateContactAsync(api, await CreateAddressBookAsync(api));
+        var r = await AddResidencyAsync(api, c.Id, Guid.NewGuid(), movedIn: new FuzzyDate(2010));
+        await using var mcp = await McpAsync(Email);
+
+        var revised = ToolResult<ResidencyDto>(await mcp.CallToolAsync("revise_residency", new Dictionary<string, object?>
+        {
+            ["residencyId"] = r.Id,
+            ["placeId"] = r.PlaceId,
+            ["type"] = "Vacation",
+            ["label"] = "Summer house",
+            ["movedIn"] = new Dictionary<string, object?> { ["year"] = 2010 },
+        }));
+
+        Assert.Equal((r.Id, r.PlaceId, ContactAddressType.Vacation, "Summer house", new FuzzyDate(2010)), (revised.Id, revised.PlaceId, revised.Type, revised.Label, revised.MovedIn));
+        var listed = Assert.Single(await ListAsync(api, c.Id));
+        Assert.Equal((ContactAddressType.Vacation, "Summer house"), (listed.Type, listed.Label));
+    }
+
+    [Fact]
+    public async Task Mcp_revise_needs_write_on_the_contacts_book()
+    {
+        var alice = Factory.ApiClient(Email);
+        var book = await CreateAddressBookAsync(alice);
+        var c = await CreateContactAsync(alice, book);
+        var r = await AddResidencyAsync(alice, c.Id, Guid.NewGuid());
+        await GrantAsync(alice, book, "bob@x.test", "read");
+        await using var mcp = await McpAsync("bob@x.test");
+
+        var refused = await mcp.CallToolAsync("revise_residency", new Dictionary<string, object?>
+        {
+            ["residencyId"] = r.Id,
+            ["placeId"] = r.PlaceId,
+            ["type"] = "Work",
+        });
+
+        Assert.True(refused.IsError);
+        Assert.Contains("No write access to this contact.", Assert.IsType<TextContentBlock>(Assert.Single(refused.Content)).Text);
+        Assert.Equal(ContactAddressType.Home, Assert.Single(await ListAsync(alice, c.Id)).Type);
     }
 
     [Fact]

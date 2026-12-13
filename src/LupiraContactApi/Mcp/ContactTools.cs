@@ -235,6 +235,21 @@ public sealed class ContactTools
         return (await residencies.AddAsync(u.Id, contactId, new ResidencyRequest { PlaceId = placeId, Type = type, Label = label, MovedIn = movedIn, MovedOut = movedOut })).Require();
     }
 
+    [McpServerTool(Name = "revise_residency")]
+    [Description("Correct a residency wholesale: place, type, label, moved-in/out; omitted dates are cleared. To record a move, use move_out or move_contacts_home instead.")]
+    public static async Task<ResidencyDto> ReviseResidency(
+        ResidencyService residencies, CurrentUser<Principal> user,
+        [Description("The residency id (from list_residencies).")] Guid residencyId,
+        [Description("The LupiraGeoApi place id.")] Guid placeId,
+        [Description("home|vacation|work|other.")] ContactAddressType type,
+        [Description("Optional refinement, e.g. 'Summer house, Gotland'; omitted clears it.")] string? label = null,
+        [Description("When they moved in, as precise as known ({year, month?, day?}).")] FuzzyDate? movedIn = null,
+        [Description("When they moved out, if they have.")] FuzzyDate? movedOut = null)
+    {
+        var u = await user.GetAsync();
+        return (await residencies.ReviseAsync(u.Id, residencyId, new ResidencyRequest { PlaceId = placeId, Type = type, Label = label, MovedIn = movedIn, MovedOut = movedOut })).Require();
+    }
+
     [McpServerTool(Name = "move_out")]
     [Description("End a residency: the contact moved out on the given date. To record a move to a new place, use move_contacts_home instead.")]
     public static async Task<ResidencyDto> MoveOut(
