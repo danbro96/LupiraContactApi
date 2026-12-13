@@ -23,12 +23,6 @@ public static class SyncEndpoints
             .Produces<SyncPage<ContactSyncChange>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        group.MapGet("/changes", (string? since, int? limit, SyncHandler h, CancellationToken ct) => h.ContactsAsync(since, limit, ct))
-            .WithName("GetChanges")
-            .WithSummary("Same feed as GET /sync/contacts, kept for existing installs.")
-            .Produces<SyncPage<ContactSyncChange>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status400BadRequest);
-
         group.MapGet("/relationships", (string? since, int? limit, SyncHandler h, CancellationToken ct) => h.RelationshipsAsync(since, limit, ct))
             .WithName("GetRelationshipChanges")
             .WithSummary("Relationships for offline mirrors: those whose two contacts the caller can read that changed since the cursor (directly, or through a contact on them), plus tombstone ids for removed or no-longer-visible ones." + Paging)

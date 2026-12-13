@@ -13,8 +13,8 @@ namespace LupiraContactApi.IntegrationTests;
 
 /// <summary>The offline-client sync surface end to end: the delta loop (create → revise → delete), full-sync and
 /// delta paging, cursor scope (foreign churn, grant/revoke restarts, moves out of a readable book), the
-/// <c>/sync/changes</c> alias, the address-book and group snapshots, guard exposure, Idempotency-Key replays,
-/// occurredAt LWW over REST, and SourceKey create dedup.</summary>
+/// address-book and group snapshots, guard exposure, Idempotency-Key replays, occurredAt LWW over REST, and
+/// SourceKey create dedup.</summary>
 public class SyncEndpointsTests(ContactApiTestFactory factory) : IntegrationTest(factory)
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -140,22 +140,6 @@ public class SyncEndpointsTests(ContactApiTestFactory factory) : IntegrationTest
     }
 
     [Fact]
-    public async Task The_changes_alias_answers_like_the_contacts_feed()
-    {
-        var api = Factory.ApiClient("a@x");
-        var book = await CreateAddressBookAsync(api);
-        await CreateContactAsync(api, book, "Jane");
-        await CreateContactAsync(api, book, "John");
-
-        var contacts = await api.GetStringAsync(FeedUrl("/sync/contacts", null, 1));
-        var alias = await api.GetStringAsync(FeedUrl("/sync/changes", null, 1));
-        Assert.Equal(contacts, alias);
-
-        var cursor = JsonSerializer.Deserialize<SyncPage<ContactSyncChange>>(contacts, Json)!.Cursor;
-        Assert.Equal(await api.GetStringAsync(FeedUrl("/sync/contacts", cursor, 1)), await api.GetStringAsync(FeedUrl("/sync/changes", cursor, 1)));
-    }
-
-    [Fact]
     public async Task Contacts_in_unreadable_books_never_leak()
     {
         var api = Factory.ApiClient("a@x");
@@ -256,7 +240,6 @@ public class SyncEndpointsTests(ContactApiTestFactory factory) : IntegrationTest
     {
         var api = Factory.ApiClient("a@x");
         Assert.Equal(HttpStatusCode.BadRequest, (await api.GetAsync("/sync/contacts?since=nope")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await api.GetAsync("/sync/changes?since=nope")).StatusCode);
     }
 
     [Fact]
